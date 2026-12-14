@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #0b1020; color: #e8e4d8;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+  body { background: radial-gradient(1100px 620px at 50% -10%, #22335e 0%, #0b1020 62%); }
+  #wrap { max-width: 1280px; margin: 0 auto; padding: 10px 16px 8px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: 1px; color: #ffd97a; text-shadow: 0 2px 0 #5a3d00; }
+  .sub { color: #a9c6ff; font-size: 14px; }
+  #banner { min-height: 24px; margin: 4px 0 6px; font-size: 16px; font-weight: 700; color: #8ef0c1; }
+  #banner.warn { color: #ffb35c; }
+  main { display: flex; gap: 12px; align-items: stretch; }
+  #mapbox { flex: 1 1 auto; background: #0e1626; border: 2px solid #35507e; border-radius: 10px;
+    padding: 8px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  #map { margin: 0; font-size: 27px; line-height: 1.14; letter-spacing: 4px; white-space: pre; }
+  #side { flex: 0 0 372px; display: flex; flex-direction: column; gap: 8px; }
+  .panel { background: #101a30; border: 2px solid #35507e; border-radius: 10px; padding: 8px 11px; }
+  .panel h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: 2px; color: #8fb7ff; }
+  .panel p { margin: 2px 0; font-size: 14px; line-height: 1.32; }
+  #quest { border-color: #8a6d1f; background: #1d1a10; }
+  #quest h2 { color: #ffd97a; }
+  #choice { border-color: #2e7d5b; background: #0d2018; }
+  #choice h2 { color: #8ef0c1; }
+  #choice li { font-size: 13.5px; line-height: 1.32; }
+  #choice ul { margin: 2px 0; padding-left: 16px; }
+  .hp { color: #ff8a8a; font-size: 16px; letter-spacing: 2px; }
+  .gear { color: #ffe9a8; }
+  .dim { color: #93a4c4; }
+  #regions { font-size: 16px; letter-spacing: 1px; }
+  #regions .here { color: #0b1020; background: #ffd97a; border-radius: 4px; padding: 0 4px; font-weight: 700; }
+  #regions .done { color: #8ef0c1; }
+  #log p { font-size: 13px; color: #c9d6f2; }
+  #log p:first-child { color: #ffffff; }
+  footer { margin-top: 8px; font-size: 13px; color: #a9c6ff; line-height: 1.45; }
+  kbd { background: #22335e; border: 1px solid #4a6bab; border-bottom-width: 3px; border-radius: 5px;
+    padding: 0 6px; color: #fff; font-family: inherit; }
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5,8,18,.72); }
+  #overlay .card { background: #101a30; border: 3px solid #ffd97a; border-radius: 14px;
+    padding: 28px 36px; max-width: 640px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+  #overlay h2 { font-size: 34px; margin: 0 0 10px; color: #ffd97a; }
+  #overlay p { font-size: 17px; line-height: 1.55; white-space: pre-line; }
+  .c-wall{color:#5f7fb8}.c-tree{color:#4ecb71}.c-ice{color:#aee7ff}.c-river{color:#4aa8ff}
+  .c-thorn{color:#c86dd7}.c-dark{color:#33415e}.c-player{color:#ffd97a;font-weight:700}
+  .c-enemy{color:#ff6b6b;font-weight:700}.c-boss{color:#ff3b6b;font-weight:700}
+  .c-item{color:#ffe9a8;font-weight:700}.c-exit{color:#8ef0c1;font-weight:700}
+  .c-danger{background:#5e1420;color:#ffb3b3}.c-quest{color:#ff9ff3;font-weight:700}
+  .c-snow{color:#dbe9ff}.c-rock{color:#9aa7bd}.c-clue{color:#8ef0c1;font-weight:700}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>^ WHEN THE MOUNTAIN CALLS ^</h1>
+    <span class="sub">an ASCII roguelike of nine regions — one @, one quest, and the way back</span>
+  </header>
+  <div id="banner" role="status"></div>
+  <main>
+    <section id="mapbox" aria-label="ASCII map"><pre id="map"></pre>
+      <p class="dim" style="font-size:13px;line-height:1.5;margin:8px 2px 0">
+      Legend: <b style="color:#ffd97a">@</b> you · # rock · T pine · = ice (slides!) · ~ river · % thorn ·
+      A avalanche · &gt; onward · &lt; back · H home · ? true clue · * relic · &amp; curse altar · B the Beast ·
+      <span style="background:#5e1420;color:#ffb3b3;padding:0 4px">red tiles</span> = where a beast strikes next turn.<br>
+      Credits: art &amp; code are original ASCII drawn in text for this game — no external art pack used.</p>
+    </section>
+    <aside id="side">
+      <div class="panel" id="quest"></div>
+      <div class="panel" id="status"></div>
+      <div class="panel" id="choice"></div>
+      <div class="panel" id="logbox"><h2>THE PASS SPEAKS</h2><div id="log"></div></div>
+    </aside>
+  </main>
+  <footer id="controls"></footer>
+</div>
+<div id="overlay"><div class="card"><h2 id="ov-title"></h2><p id="ov-body"></p>
+<p><kbd>R</kbd> walk this seed again &nbsp; <kbd>N</kbd> a new seed calls</p></div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
